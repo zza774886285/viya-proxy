@@ -13,6 +13,12 @@ func (a *App) initListenerSites() error {
 	if err := ensureColumn(a.db, "proxy_hosts", "listener_id", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
 	}
+	if err := ensureColumn(a.db, "proxy_hosts", "path", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
+	if err := ensureColumn(a.db, "proxy_hosts", "path_regexp", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
 	var ddl string
 	if err := a.db.QueryRow(`SELECT sql FROM sqlite_master WHERE type='table' AND name='proxy_hosts'`).Scan(&ddl); err != nil {
 		return err
@@ -30,7 +36,34 @@ func (a *App) initListenerSites() error {
 		next := strings.Replace(ddl, "proxy_hosts", "proxy_hosts_next", 1)
 		next = strings.Replace(next, "domain TEXT NOT NULL UNIQUE", "domain TEXT NOT NULL", 1)
 		at := strings.LastIndex(next, ")")
-		next = next[:at] + ", UNIQUE(domain,listener_id)" + next[at:]
+		next = next[:at] + ", UNIQUE(domain,listener_id,path,path_regexp)" + next[at:]
+		if _, err = tx.Exec(next); err != nil {
+			return err
+		}
+		if _, err = tx.Exec(`INSERT INTO proxy_hosts_next SELECT * FROM proxy_hosts; DROP TABLE proxy_hosts; ALTER TABLE proxy_hosts_next RENAME TO proxy_hosts`); err != nil {
+			return err
+		}
+		if err = tx.Commit(); err != nil {
+			return err
+		}
+	}
+	// One domain per listener used to be the rule. Sites may now split by
+	// access path (prefix or regex), so the constraint includes both columns.
+	if err := a.db.QueryRow(`SELECT sql FROM sqlite_master WHERE type='table' AND name='proxy_hosts'`).Scan(&ddl); err != nil {
+		return err
+	}
+	if strings.Contains(ddl, "UNIQUE(domain,listener_id)") {
+		if _, err := a.db.Exec(`PRAGMA foreign_keys=OFF`); err != nil {
+			return err
+		}
+		defer func() { _, _ = a.db.Exec(`PRAGMA foreign_keys=ON`) }()
+		tx, err := a.db.Begin()
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		next := strings.Replace(ddl, "proxy_hosts", "proxy_hosts_next", 1)
+		next = strings.Replace(next, "UNIQUE(domain,listener_id)", "UNIQUE(domain,listener_id,path,path_regexp)", 1)
 		if _, err = tx.Exec(next); err != nil {
 			return err
 		}

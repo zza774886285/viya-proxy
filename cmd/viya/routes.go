@@ -44,6 +44,8 @@ func (a *App) registerRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/logs/program", a.requireAuth(http.HandlerFunc(a.recentProgramLogs)))
 	mux.Handle("GET /api/v1/logs/settings", a.requireAuth(http.HandlerFunc(a.getLogSettings)))
 	mux.Handle("PUT /api/v1/logs/settings", a.requireAuth(http.HandlerFunc(a.updateLogSettings)))
+	mux.Handle("GET /api/v1/error-pages", a.requireAuth(http.HandlerFunc(a.getErrorPageSettings)))
+	mux.Handle("PUT /api/v1/error-pages", a.requireAuth(http.HandlerFunc(a.updateErrorPageSettings)))
 	mux.Handle("PATCH /api/v1/layer4-rules/{id}/enabled", a.requireAuth(http.HandlerFunc(a.toggleLayer4Enabled)))
 	mux.Handle("GET /api/v1/proxy-hosts/error-locations", a.requireAuth(http.HandlerFunc(a.webErrorLocations)))
 	mux.Handle("GET /api/v1/proxy-hosts/traffic", a.requireAuth(http.HandlerFunc(a.siteTraffic)))

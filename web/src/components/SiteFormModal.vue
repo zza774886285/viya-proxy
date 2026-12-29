@@ -499,7 +499,17 @@ onBeforeUnmount(() => {
           autocapitalize="none"
           spellcheck="false"
         /><small>{{
-          t("留空接管整个域名；同域名同端口只能有一个站点，路径无法拆分多个后端。")
+          t("留空接管整个域名；同域名同端口可按访问路径或路径正则拆分多个后端。")
+        }}</small></label
+      >
+      <label
+        >{{ t("访问路径正则") }}<input
+          v-model="form.path_regexp"
+          placeholder="^/medias/.+/thumbnail"
+          autocapitalize="none"
+          spellcheck="false"
+        /><small>{{
+          t("正则匹配请求路径，例如 ^/游记/.+\.(jpg|png)$；与访问路径二选一。")
         }}</small></label
       >
       <template v-if="form.type !== 'redirect'">

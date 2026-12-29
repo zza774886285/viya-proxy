@@ -1841,5 +1841,18 @@
   "默认为永久封禁，需手动解除。保存后立即应用；手动规则不会被自动防护覆盖。": "Bans are permanent until lifted manually. Changes apply as soon as you save, and automatic protection never overrides manual rules.",
   "默认安全": "Default security",
   "默认安全策略模式无效": "invalid default security policy mode",
-  "默认进入页面": "Default page"
+  "默认进入页面": "Default page",
+  "留空接管整个域名；同域名同端口可按访问路径或路径正则拆分多个后端。": "Leave empty to take the whole domain. One domain per port can now split backends by access path or path regexp.",
+  "访问路径正则": "Access path regexp",
+  "正则匹配请求路径，例如 ^/游记/.+\\.(jpg|png)$；与访问路径二选一。": "Match the request path with a regular expression, e.g. ^/media/.+\\.(jpg|png)$; use either a path or a regexp.",
+  "访问路径与访问路径正则只能填写一项": "Fill in either the access path or the access path regexp, not both",
+  "访问路径正则不能超过 256 个字符或包含换行": "Access path regexp must be at most 256 characters and contain no newlines",
+  "访问路径正则表达式无效": "The access path regular expression is invalid",
+  "该域名在此端口和路径上已被其他站点占用，请修改域名或访问路径": "This domain is already used on this port and path; change the domain or access path",
+  "错误页目录必须是绝对路径，且不能包含 ..": "The error page directory must be an absolute path without ..",
+  "错误页文件名须以 / 开始，不能包含空格、查询参数或 ..": "The error page file must start with / and contain no spaces, query strings or ..",
+  "已保存的错误页设置无效": "The saved error page settings are invalid",
+  "错误页设置无效": "Invalid error page settings",
+  "错误页设置恢复失败，请查看程序日志": "Failed to restore the error page settings; check the program log",
+  "错误页设置未能应用，已恢复原设置": "The error page settings could not be applied; the previous settings were restored"
 }

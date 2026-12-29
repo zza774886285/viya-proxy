@@ -49,6 +49,7 @@ type Host struct {
 	Enabled             bool               `json:"enabled"`
 	TLSMode             string             `json:"tls_mode"`
 	Path                string             `json:"path"`
+	PathRegexp          string             `json:"path_regexp,omitempty"`
 	IconColor           string             `json:"icon_color"`
 	DNSProviderID       *int64             `json:"dns_provider_id,omitempty"`
 	CustomCertificateID *int64             `json:"custom_certificate_id,omitempty"`
@@ -66,9 +67,9 @@ type Host struct {
 	// Static sites: fall back to index.html for client-side routing, and let
 	// visitors browse the directory listing. File-service sites use Browse as
 	// their web directory listing switch.
-	SpaFallback    bool            `json:"spa_fallback"`
-	Browse         bool            `json:"browse"`
-	RedirectTarget string          `json:"redirect_target,omitempty"`
+	SpaFallback      bool            `json:"spa_fallback"`
+	Browse           bool            `json:"browse"`
+	RedirectTarget   string          `json:"redirect_target,omitempty"`
 	RedirectStatus   int             `json:"redirect_status,omitempty"`
 	RedirectKeepPath bool            `json:"redirect_keep_path"`
 	SecurityHeaders  SecurityHeaders `json:"security_headers"`
@@ -107,8 +108,8 @@ type Layer4Rule struct {
 }
 
 type App struct {
-	trafficMu      sync.Mutex
-	trafficCache   trafficResponseCache
+	trafficMu         sync.Mutex
+	trafficCache      trafficResponseCache
 	caddyPID          atomic.Int64
 	caddyMu           sync.Mutex
 	caddyBaseBin      string
@@ -120,34 +121,34 @@ type App struct {
 	caddyVersionStr   string
 	caddyEngineTagStr string
 	applyStateMu      sync.RWMutex
-	applyState     ApplyState
-	configMu       sync.RWMutex
-	listenerMu     sync.Mutex
-	db             *sql.DB
-	adminURL       string
-	adminListen    string
-	panelListen    string
-	caddyBin       string
-	mu             sync.Mutex
-	secureCookies  bool
-	trustedProxies []*net.IPNet
-	ctx            context.Context
-	caddyAdminUp   atomic.Bool
-	caddyReady     atomic.Bool
-	masterKey      []byte
-	ddnsMu         sync.Mutex
-	certProgressMu sync.RWMutex
-	certProgress   map[string]certificateProgress
-	dataDir        string
-	failCounts     map[string][]time.Time
-	applyKick      chan struct{}
-	ddnsRunning    map[int64]*ddnsExecution
-	ddnsFailures   map[int64]int
-	alertMu        sync.Mutex
-	alertLast      map[string]time.Time
-	healthMu       sync.RWMutex
-	health         map[int64]upstreamHealth
-	banPolicyCache atomic.Value
+	applyState        ApplyState
+	configMu          sync.RWMutex
+	listenerMu        sync.Mutex
+	db                *sql.DB
+	adminURL          string
+	adminListen       string
+	panelListen       string
+	caddyBin          string
+	mu                sync.Mutex
+	secureCookies     bool
+	trustedProxies    []*net.IPNet
+	ctx               context.Context
+	caddyAdminUp      atomic.Bool
+	caddyReady        atomic.Bool
+	masterKey         []byte
+	ddnsMu            sync.Mutex
+	certProgressMu    sync.RWMutex
+	certProgress      map[string]certificateProgress
+	dataDir           string
+	failCounts        map[string][]time.Time
+	applyKick         chan struct{}
+	ddnsRunning       map[int64]*ddnsExecution
+	ddnsFailures      map[int64]int
+	alertMu           sync.Mutex
+	alertLast         map[string]time.Time
+	healthMu          sync.RWMutex
+	health            map[int64]upstreamHealth
+	banPolicyCache    atomic.Value
 	// panelAccessCache holds panelAccessRules; read on every panel request so
 	// the guard never touches SQLite on the hot path.
 	panelAccessCache atomic.Value
@@ -387,4 +388,3 @@ func main() {
 		os.Exit(plannedRestartExitCode)
 	}
 }
-

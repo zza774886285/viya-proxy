@@ -202,6 +202,7 @@ export const form = ref({
   enabled: true,
   tls_mode: "auto",
   path: "",
+  path_regexp: "",
   icon_color: "blue",
   dns_provider_id: "",
   custom_certificate_id: "",
@@ -450,6 +451,7 @@ export function openCreate(parentDomain?: string, type: Host["type"] = "proxy") 
     enabled: true,
     tls_mode: siteExposureFilter.value === "http" ? "none" : "auto",
     path: "",
+    path_regexp: "",
     icon_color: "blue",
     dns_provider_id: "",
     custom_certificate_id: "",
@@ -510,6 +512,7 @@ export function openEdit(host: Host) {
     enabled: host.enabled,
     tls_mode: host.tls_mode || "auto",
     path: host.path || "",
+    path_regexp: host.path_regexp || "",
     icon_color: host.icon_color || "blue",
     dns_provider_id: host.dns_provider_id ? String(host.dns_provider_id) : "",
     custom_certificate_id: host.custom_certificate_id
@@ -584,6 +587,7 @@ export function cloneHost(host: Host) {
     enabled: host.enabled,
     tls_mode: host.tls_mode || "auto",
     path: host.path || "",
+    path_regexp: host.path_regexp || "",
     icon_color: host.icon_color || "blue",
     dns_provider_id: host.dns_provider_id ? String(host.dns_provider_id) : "",
     custom_certificate_id: host.custom_certificate_id

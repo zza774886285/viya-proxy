@@ -35,10 +35,36 @@ func maintenancePage(h Host) string {
 		"</p></main></body></html>"
 }
 
+// applyPathMatch adds the site's path matcher (prefix or regular expression)
+// to a Caddy request matcher. A site has either a prefix path or a path regexp.
+func applyPathMatch(m map[string]any, h Host, suffix string) {
+	if h.Path != "" {
+		m["path"] = []string{h.Path, h.Path + "/*"}
+		return
+	}
+	if h.PathRegexp != "" {
+		name := "viya_re_" + strconv.FormatInt(h.ID, 10) + strings.TrimPrefix(suffix, "_")
+		m["path_regexp"] = map[string]any{"name": name, "pattern": h.PathRegexp}
+	}
+}
+
 // sortHostsForRouting orders hosts so more specific matchers run first in
 // Caddy's route list: exact domains before wildcards, and longer path prefixes
 // before shorter or catch-all root sites.
 func sortHostsForRouting(hosts []Host) {
+	// matcherRank orders sites on the same domain: path-regex sites first (they
+	// are explicit patterns, evaluated in creation order), then path prefixes
+	// from longest to shortest, then the catch-all site.
+	matcherRank := func(h Host) int {
+		switch {
+		case h.PathRegexp != "":
+			return 0
+		case h.Path != "":
+			return 1
+		default:
+			return 2
+		}
+	}
 	sort.SliceStable(hosts, func(i, j int) bool {
 		wi := strings.HasPrefix(hosts[i].Domain, "*.")
 		wj := strings.HasPrefix(hosts[j].Domain, "*.")
@@ -48,7 +74,11 @@ func sortHostsForRouting(hosts []Host) {
 		if hosts[i].Domain != hosts[j].Domain {
 			return hosts[i].Domain < hosts[j].Domain
 		}
-		if len(hosts[i].Path) != len(hosts[j].Path) {
+		ri, rj := matcherRank(hosts[i]), matcherRank(hosts[j])
+		if ri != rj {
+			return ri < rj
+		}
+		if ri == 1 && len(hosts[i].Path) != len(hosts[j].Path) {
 			return len(hosts[i].Path) > len(hosts[j].Path)
 		}
 		if hosts[i].Path != hosts[j].Path {
@@ -125,15 +155,12 @@ func (a *App) compileConfig(ctx context.Context) ([]byte, error) {
 		}
 		hostRoutes := []any{}
 		hostMatcher := map[string]any{"host": []string{host.Domain}}
-		if host.Path != "" {
-			hostMatcher["path"] = []string{host.Path, host.Path + "/*"}
-		}
+		applyPathMatch(hostMatcher, host, "")
+
 		handlers := []any{}
 		if len(host.IPDenylist) > 0 {
 			denyMatch := map[string]any{"host": []string{host.Domain}, "remote_ip": map[string]any{"ranges": host.IPDenylist}}
-			if host.Path != "" {
-				denyMatch["path"] = []string{host.Path, host.Path + "/*"}
-			}
+			applyPathMatch(denyMatch, host, "_deny")
 			hostRoutes = append(hostRoutes, map[string]any{"match": []any{denyMatch}, "handle": []any{map[string]any{"handler": "static_response", "status_code": 403, "body": "Forbidden", "headers": map[string][]string{"X-Viya-Access-Rule": {"deny"}}}}})
 		}
 		if active := bansByDomain[host.Domain]; len(active) > 0 {
@@ -152,9 +179,7 @@ func (a *App) compileConfig(ctx context.Context) ([]byte, error) {
 		}
 		if len(host.IPAllowlist) > 0 {
 			allowMatch := map[string]any{"host": []string{host.Domain}, "not": []any{map[string]any{"remote_ip": map[string]any{"ranges": host.IPAllowlist}}}}
-			if host.Path != "" {
-				allowMatch["path"] = []string{host.Path, host.Path + "/*"}
-			}
+			applyPathMatch(allowMatch, host, "_allow")
 			hostRoutes = append(hostRoutes, map[string]any{"match": []any{allowMatch}, "handle": []any{map[string]any{"handler": "static_response", "status_code": 403, "body": "Forbidden", "headers": map[string][]string{"X-Viya-Access-Rule": {"allow"}}}}})
 		}
 		if host.PasswordHash != "" {
@@ -197,9 +222,7 @@ func (a *App) compileConfig(ctx context.Context) ([]byte, error) {
 				"host": []string{host.Domain},
 				"not":  []any{map[string]any{"method": host.AllowedMethods}},
 			}
-			if host.Path != "" {
-				methodMatcher["path"] = []string{host.Path, host.Path + "/*"}
-			}
+			applyPathMatch(methodMatcher, host, "_method")
 			hostRoutes = append(hostRoutes, map[string]any{
 				"match":  []any{methodMatcher},
 				"handle": []any{map[string]any{"handler": "static_response", "status_code": 405, "body": "Method Not Allowed"}},
@@ -235,9 +258,7 @@ func (a *App) compileConfig(ctx context.Context) ([]byte, error) {
 			case "static":
 				// The configured root is stored in request variables for file_server.
 				rootMatcher := map[string]any{"host": []string{host.Domain}}
-				if host.Path != "" {
-					rootMatcher["path"] = []string{host.Path, host.Path + "/*"}
-				}
+				applyPathMatch(rootMatcher, host, "_root")
 				hostRoutes = append(hostRoutes, map[string]any{"match": []any{rootMatcher}, "handle": []any{map[string]any{"handler": "vars", "root": host.RootPath}}})
 				if host.SpaFallback {
 					fallbackFile := "/index.html"
@@ -360,6 +381,10 @@ func (a *App) compileConfig(ctx context.Context) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	errorPages, err := a.loadErrorPageSettings()
+	if err != nil {
+		return nil, err
+	}
 	servers := map[string]any{}
 	// Each site must redirect to the HTTPS port of the listener it is attached
 	// to; using one global "primary" port sent sites on :8443 to :443, where
@@ -409,7 +434,19 @@ func (a *App) compileConfig(ctx context.Context) ([]byte, error) {
 			server["automatic_https"] = map[string]any{"disable": true}
 		}
 		// Unmatched and disabled sites must not look like a healthy empty response.
-		serverRoutes = append(serverRoutes, map[string]any{"handle": []any{map[string]any{"handler": "static_response", "status_code": 404, "body": "Site unavailable"}}})
+		if errorPages.Root != "" {
+			serverRoutes = append(serverRoutes, map[string]any{"handle": []any{map[string]any{"handler": "error", "error": "Not Found", "status_code": 404}}})
+			server["errors"] = map[string]any{"routes": []any{map[string]any{
+				"terminal": true,
+				"handle": []any{map[string]any{"handler": "subroute", "routes": []any{
+					map[string]any{"handle": []any{map[string]any{"handler": "vars", "root": errorPages.Root}}},
+					map[string]any{"handle": []any{map[string]any{"handler": "rewrite", "uri": errorPages.File}}},
+					map[string]any{"handle": []any{map[string]any{"handler": "file_server"}}},
+				}}},
+			}}}
+		} else {
+			serverRoutes = append(serverRoutes, map[string]any{"handle": []any{map[string]any{"handler": "static_response", "status_code": 404, "body": "Site unavailable"}}})
+		}
 		server["routes"] = serverRoutes
 		servers[fmt.Sprintf("viya_%s_%d", listener.Protocol, listener.Port)] = server
 	}

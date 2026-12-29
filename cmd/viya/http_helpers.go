@@ -77,7 +77,7 @@ func classifyHostWriteError(err error) (int, error) {
 	message := strings.ToLower(err.Error())
 	switch {
 	case strings.Contains(message, "unique constraint failed: proxy_hosts.domain"):
-		return http.StatusConflict, errors.New("该域名已被其他站点占用，请修改域名或改用其他端口监听")
+		return http.StatusConflict, errors.New("该域名在此端口和路径上已被其他站点占用，请修改域名或访问路径")
 	case strings.Contains(message, "foreign key constraint failed"):
 		return http.StatusBadRequest, errors.New("所选的端口监听、DNS 凭据或自定义证书已不存在，请重新选择")
 	case strings.Contains(message, "not null constraint failed"):

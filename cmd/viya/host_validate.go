@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -101,6 +102,20 @@ func validateHost(h *Host) error {
 	}
 	if h.Path == "/" {
 		h.Path = ""
+	}
+	// Regex path matching (Caddy path_regexp). Mutually exclusive with the
+	// prefix path: one site matches either by prefix or by pattern.
+	h.PathRegexp = strings.TrimSpace(h.PathRegexp)
+	if h.PathRegexp != "" {
+		if h.Path != "" {
+			return errors.New("访问路径与访问路径正则只能填写一项")
+		}
+		if len(h.PathRegexp) > 256 || strings.ContainsAny(h.PathRegexp, "\r\n\x00") {
+			return errors.New("访问路径正则不能超过 256 个字符或包含换行")
+		}
+		if _, err := regexp.Compile(h.PathRegexp); err != nil {
+			return errors.New("访问路径正则表达式无效")
+		}
 	}
 	// Path rewriting. Stripping only makes sense against a matched prefix, and a
 	// rewrite target must be an absolute path so Caddy can apply it verbatim.

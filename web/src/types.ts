@@ -28,6 +28,7 @@ export type Host = {
   version: number;
   tls_mode: string;
   path: string;
+  path_regexp?: string;
   icon_color: string;
   dns_provider_id?: number;
   custom_certificate_id?: number;
