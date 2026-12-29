@@ -124,7 +124,14 @@ func validateHost(h *Host) error {
 	}
 	h.RewriteTo = strings.TrimSpace(h.RewriteTo)
 	if h.RewriteTo != "" {
-		if !strings.HasPrefix(h.RewriteTo, "/") || len(h.RewriteTo) > 512 || strings.ContainsAny(h.RewriteTo, "?#\\\r\n\x00\t ") {
+		// Caddyfile shorthands like {path}/{query} are expanded by the
+		// Caddyfile adapter, but we hand Caddy JSON directly, where unknown
+		// placeholders expand to an empty string. Normalize to the long form.
+		h.RewriteTo = strings.NewReplacer(
+			"{path}", "{http.request.uri.path}",
+			"{query}", "{http.request.uri.query}",
+		).Replace(h.RewriteTo)
+		if !strings.HasPrefix(h.RewriteTo, "/") || len(h.RewriteTo) > 512 || strings.ContainsAny(h.RewriteTo, "?#\\\r\n\x00	 ") {
 			return errors.New("重写路径须以 / 开始，不能包含空格、查询参数、片段或反斜杠")
 		}
 	}

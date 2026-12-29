@@ -43,6 +43,29 @@ func TestValidateHostRewriteToMustBeAbsolutePath(t *testing.T) {
 	}
 }
 
+// Caddyfile shorthands must be expanded before reaching Caddy's JSON config,
+// otherwise {path} silently becomes an empty string and imgproxy-style
+// rewrites lose the original request path.
+func TestValidateHostRewriteToNormalizesCaddyfilePlaceholders(t *testing.T) {
+	h := proxyHost()
+	h.RewriteTo = "/insecure/rs:fit:1200/plain/http://10.1.1.110:8881{path}@webp"
+	if err := validateHost(h); err != nil {
+		t.Fatalf("rewrite with {path} should pass: %v", err)
+	}
+	want := "/insecure/rs:fit:1200/plain/http://10.1.1.110:8881{http.request.uri.path}@webp"
+	if h.RewriteTo != want {
+		t.Fatalf("rewrite target = %q, want %q", h.RewriteTo, want)
+	}
+	h = proxyHost()
+	h.RewriteTo = "/x{query}"
+	if err := validateHost(h); err != nil {
+		t.Fatalf("rewrite with {query} should pass: %v", err)
+	}
+	if h.RewriteTo != "/x{http.request.uri.query}" {
+		t.Fatalf("query shorthand not normalized: %q", h.RewriteTo)
+	}
+}
+
 func TestValidateHostTimeouts(t *testing.T) {
 	for _, bad := range []string{"abc", "0s", "-5s", "10"} {
 		h := proxyHost()
