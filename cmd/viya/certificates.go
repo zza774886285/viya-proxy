@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"database/sql"
@@ -233,6 +234,10 @@ func (a *App) updateCustomCertificateContent(w http.ResponseWriter, r *http.Requ
 		fail(w, 400, errors.New("证书已过期"))
 		return
 	}
+	if time.Now().Before(leaf.NotBefore) {
+		fail(w, 400, errors.New("证书尚未生效"))
+		return
+	}
 	if len(leaf.DNSNames) == 0 {
 		fail(w, 400, errors.New("证书必须包含 DNS 域名"))
 		return
@@ -240,8 +245,8 @@ func (a *App) updateCustomCertificateContent(w http.ResponseWriter, r *http.Requ
 	namesJSON, _ := json.Marshal(leaf.DNSNames)
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	var name, certPath, keyPath string
-	e = a.db.QueryRowContext(r.Context(), `SELECT name,cert_path,key_path FROM custom_certificates WHERE id=?`, id).Scan(&name, &certPath, &keyPath)
+	var name, certPath, keyPath, oldNames, oldNotAfter string
+	e = a.db.QueryRowContext(r.Context(), `SELECT name,cert_path,key_path,dns_names_json,not_after FROM custom_certificates WHERE id=?`, id).Scan(&name, &certPath, &keyPath, &oldNames, &oldNotAfter)
 	if errors.Is(e, sql.ErrNoRows) {
 		fail(w, 404, errors.New("证书不存在"))
 		return
@@ -263,30 +268,33 @@ func (a *App) updateCustomCertificateContent(w http.ResponseWriter, r *http.Requ
 		}
 		return os.Rename(tmp, path)
 	}
+	// Roll the PEM files and the metadata row back together: a half-applied
+	// renewal must never leave the database pointing at a different expiry or
+	// SAN list than the files Caddy actually serves.
+	rollback := func() {
+		if len(oldCert) > 0 {
+			_ = writeFile(certPath, oldCert)
+		}
+		if len(oldKey) > 0 {
+			_ = writeFile(keyPath, oldKey)
+		}
+		_, _ = a.db.ExecContext(context.Background(), `UPDATE custom_certificates SET dns_names_json=?,not_after=? WHERE id=?`, oldNames, oldNotAfter, id)
+	}
 	if e = writeFile(certPath, certPEM); e == nil {
 		e = writeFile(keyPath, keyPEM)
 	}
 	if e != nil {
-		if len(oldCert) > 0 {
-			_ = writeFile(certPath, oldCert)
-		}
-		if len(oldKey) > 0 {
-			_ = writeFile(keyPath, oldKey)
-		}
+		rollback()
 		fail(w, 500, errors.New("无法保存证书文件"))
 		return
 	}
 	if _, e = a.db.ExecContext(r.Context(), `UPDATE custom_certificates SET dns_names_json=?,not_after=? WHERE id=?`, string(namesJSON), leaf.NotAfter.UTC().Format(time.RFC3339), id); e != nil {
+		rollback()
 		fail(w, 500, errors.New("无法保存证书信息"))
 		return
 	}
 	if e = a.applyLocked(r.Context()); e != nil {
-		if len(oldCert) > 0 {
-			_ = writeFile(certPath, oldCert)
-		}
-		if len(oldKey) > 0 {
-			_ = writeFile(keyPath, oldKey)
-		}
+		rollback()
 		fail(w, 502, errors.New("证书已更新，但未能应用到 Caddy，请稍后重试"))
 		return
 	}
