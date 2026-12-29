@@ -17,7 +17,7 @@
 
 - 仓库脚本 `scripts/viya-cert-sync.py`（安装说明在脚本头注释），144 上装到 `/usr/local/bin/viya-cert-sync.py`（原 `.sh` 包装仍保留）
 - 用 `/root/.viya-sync-pw` 登录面板，按名 `zz-com` / `zz-cc` 把 `/etc/caddy/ssl/zhouzhiang{,_cc}.{crt,key}` PUT 给 viya 对应证书 id；失败返回非零
-- acme.sh 两张证书 `Le_ReloadCmd` = `systemctl reload caddy; /usr/local/bin/viya-cert-sync.sh`（`acme.sh --install-cert ... --reloadcmd` 重设时别漏）
+- acme.sh 两张证书 `Le_ReloadCmd` = `/usr/local/bin/viya-cert-sync.sh`（2026-12-29 已去掉 `systemctl reload caddy`；`acme.sh --install-cert ... --reloadcmd` 重设时别加回去）
 
 ## 构建
 
@@ -26,12 +26,13 @@
 - 二进制: `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=home-split -X main.requiredCaddyEngineTag=caddy-v2.11.7-r1" -o /opt/data/cache/scratch/viya-home ./cmd/viya`
 - 测试: `go test ./cmd/viya/`（含 TestResponseHeadersCompile、TestUpdateCustomCertificate*、path split / error page 测试）
 
-## 144 测试实例（未切现网）
+## 144 现网实例（2026-12-29 已切换，原 caddy.service 停用）
 
-- systemd `viya.service`，二进制 /opt/viya/bin/viya + /opt/viya/bin/caddy（caddy-v2.11.7-r1），
+- systemd `viya.service`（enabled），二进制 /opt/viya/bin/viya + /opt/viya/bin/caddy（caddy-v2.11.7-r1），
   数据 /var/lib/viya，admin 127.0.0.1:2020，面板 http://10.1.1.144:8181（kirin / ViyaHome!2026）
-- viya 的 Caddy 监听 7443(https)/7180(http)，与现网 777/8080 并行
-- 喂了 7 个站点（points/blog/blog-img/blog-imgphoto/dl/dl-media/dl-thumb）+ 两张 acme.sh 证书 + error_pages=/var/www/errors 404.html
-- 实测对比 7443 与 777：points/blog/正则图片/路径分流/未知域名 404 页/图片 Cache-Control 全部一致
-- 三项原缺口已补齐并实测：响应头、证书续期 hook（手跑 `zz-com 200`/`zz-cc 200`）、错误页 UI（面板可见并回显值）
+- 2026-12-29：`systemctl disable --now caddy.service`，viya 监听改为 **777(https)/8080(http)** 接管现网；
+  原 `/etc/caddy/Caddyfile` 与 `/etc/caddy/ssl/` 保留未删。测试端口 7443/7180 已不再监听。
+- 27 个站点：`.com` 13 + `.cc.cd` 13（points/blog+img/imgphoto/dl+media/thumb/bitwarde/eb-speedtest/mt/ez/car/trek）+ IPTV（10.1.1.144:8080 静态 /srv/iptv）
+- 实测：两域名各站点 200、图片 Cache-Control 双头、未知域名 404、http 8080 自动 308 跳 https 777、证书 *.zhouzhiang.com / *.zhouzhiang.cc.cd 正常
+- 回滚：先 `systemctl stop viya`（释放 777/8080），再 `systemctl enable --now caddy.service`（旧 Caddyfile 仍可用）
 - 剩余未做: transport read/write_timeout 未建模（非阻塞）
