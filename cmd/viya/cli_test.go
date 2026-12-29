@@ -8,8 +8,8 @@ import (
 
 func TestParseCLIArgs(t *testing.T) {
 	cases := []struct {
-		args   []string
-		want   cliAction
+		args    []string
+		want    cliAction
 		wantErr bool
 	}{
 		{nil, cliStart, false},

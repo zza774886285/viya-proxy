@@ -197,8 +197,15 @@ func (a *App) compileConfig(ctx context.Context) ([]byte, error) {
 			handlers = append(handlers, map[string]any{"handler": "headers", "request": map[string]any{"set": setHeaders}})
 		}
 		responseHeaders := map[string]any{}
-		if respHeaders := renderSecurityHeaders(host.SecurityHeaders); len(respHeaders) > 0 {
-			responseHeaders["set"] = respHeaders
+		respSet := map[string][]string{}
+		for key, value := range renderSecurityHeaders(host.SecurityHeaders) {
+			respSet[key] = value
+		}
+		for key, value := range host.ResponseHeaders {
+			respSet[key] = []string{value}
+		}
+		if len(respSet) > 0 {
+			responseHeaders["set"] = respSet
 		}
 		if host.HideServer {
 			responseHeaders["delete"] = []string{"Server", "X-Powered-By"}

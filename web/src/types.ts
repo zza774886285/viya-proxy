@@ -33,6 +33,7 @@ export type Host = {
   dns_provider_id?: number;
   custom_certificate_id?: number;
   custom_headers: Record<string, string>;
+  response_headers?: Record<string, string>;
   basic_auth_enabled: boolean;
   basic_auth_user?: string;
   ip_allowlist: string[];

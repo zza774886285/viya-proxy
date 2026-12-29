@@ -128,6 +128,7 @@ func migrateBaselineSchema(db *sql.DB) error {
 var proxyHostAdditiveColumns = []struct{ name, definition string }{
 	// Path rewriting, upstream tuning and maintenance mode.
 	{"path_regexp", "TEXT NOT NULL DEFAULT ''"},
+	{"response_headers", "TEXT NOT NULL DEFAULT '{}'"},
 	{"type", "TEXT NOT NULL DEFAULT 'proxy'"},
 	{"strip_prefix", "INTEGER NOT NULL DEFAULT 0"},
 	{"rewrite_to", "TEXT NOT NULL DEFAULT ''"},

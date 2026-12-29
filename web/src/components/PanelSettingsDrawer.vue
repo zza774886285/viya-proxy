@@ -8,6 +8,7 @@ import { confirmDeletion, deletePrompt } from '../composables/useState'
 import LanguagePicker from './LanguagePicker.vue'
 import SettingsVersionPanel from './SettingsVersionPanel.vue'
 import StorageSettings from './StorageSettings.vue'
+import ErrorPageSettings from './ErrorPageSettings.vue'
 import { animeThemes } from '../animeThemes'
 import type { ThemeChoice } from '../types'
 const theme=defineModel<ThemeChoice>('theme',{required:true})
@@ -201,6 +202,7 @@ const themeOptions=[
         </section>
         <section v-show="tab==='access'" id="settings-section-access" class="settings-tab-panel" role="tabpanel" aria-labelledby="settings-tab-access">
           <div class="settings-section-heading"><h3>{{t('访问与安全')}}</h3><span>{{t('服务器设置 · 保存后生效')}}</span></div>
+          <ErrorPageSettings :csrf="csrf" :admin="admin" :blocked="locked||loading"/>
           <div class="settings-group"><h4>{{t('当前访问地址')}}</h4><div class="settings-address"><code>{{accessAddress}}</code><button type="button" class="icon-btn" :aria-label="t('复制面板地址')" @click="copyAddress"><Copy :size="15"/></button></div><p class="drawer-field-help">{{t('浏览器访问端口：')}}{{accessPort}}</p></div>
           <form v-if="admin" class="settings-group" @input.capture="markEdited('port',$event)" @change.capture="markEdited('port',$event)" autocomplete="off" @submit.prevent="submitPort"><h4>{{t('面板监听端口')}}</h4><label class="settings-row"><span><strong>{{t('服务器端口')}}</strong><small>{{t('管理入口与 Web 反代监听分别配置。')}}</small></span><input v-model.number="port" class="settings-port-input" type="number" min="1024" max="65535" required :disabled="locked||loading"/></label><label class="settings-confirm-line"><input v-model="restartConfirmed" type="checkbox" :disabled="locked||!portDirty"/><span>{{t('修改后服务会重启；通过域名访问时，请同步调整反代上游端口。')}}</span></label><button class="primary" :disabled="locked||loading||!portDirty||!restartConfirmed">{{busy?t('正在处理…'):t('保存端口并重启')}}</button></form>
           <form v-if="admin" class="settings-group" @submit.prevent="saveAccess" autocomplete="off"><h4>{{t('面板访问')}}</h4>

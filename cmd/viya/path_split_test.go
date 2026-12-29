@@ -135,15 +135,22 @@ func TestValidateErrorPageSettings(t *testing.T) {
 	}
 }
 
+// routeList returns the routes of the HTTP server that carries the test sites
+// (the plain-HTTP listener), ignoring the empty HTTPS listener.
 func routeList(t *testing.T, doc map[string]any) []map[string]any {
 	t.Helper()
 	apps := doc["apps"].(map[string]any)
 	httpApp := apps["http"].(map[string]any)
 	servers := httpApp["servers"].(map[string]any)
 	out := []map[string]any{}
-	for _, s := range servers {
+	for name, s := range servers {
 		server := s.(map[string]any)
-		for _, r := range server["routes"].([]any) {
+		routes := server["routes"].([]any)
+		if len(routes) <= 1 {
+			continue // the other listener only has the fallback 404
+		}
+		t.Logf("server %s", name)
+		for _, r := range routes {
 			out = append(out, r.(map[string]any))
 		}
 	}
@@ -172,4 +179,25 @@ func firstMatcherRegex(route map[string]any) (string, bool) {
 		return re["pattern"].(string), true
 	}
 	return "", false
+}
+
+// Custom response headers are compiled into the response header handler.
+func TestResponseHeadersCompile(t *testing.T) {
+	a := compileFixture(t)
+	mustExec(t, a, `INSERT INTO proxy_hosts(id,domain,upstream,type,tls_mode,listener_id,path,response_headers) VALUES(1,'img.test','http://10.0.0.1:3503','proxy','none','http-main','/medias','{"Cache-Control":"public, max-age=2592000, immutable"}')`)
+	raw, err := a.compileConfig(a.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(raw, []byte(`"Cache-Control":["public, max-age=2592000, immutable"]`)) {
+		t.Fatalf("response header missing: %s", raw)
+	}
+	h := Host{Domain: "x.test", Type: "proxy", Upstream: "http://127.0.0.1:9000", ResponseHeaders: map[string]string{"Cache-Control": "no-store"}}
+	if err := validateHost(&h); err != nil {
+		t.Fatalf("valid response header rejected: %v", err)
+	}
+	h.ResponseHeaders = map[string]string{"Bad": "a\nb"}
+	if err := validateHost(&h); err == nil {
+		t.Fatal("header with newline accepted")
+	}
 }

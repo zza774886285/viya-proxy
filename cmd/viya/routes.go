@@ -39,6 +39,7 @@ func (a *App) registerRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/ddns-records/{id}/runs", a.requireAuth(http.HandlerFunc(a.listDDNSRuns)))
 	mux.Handle("GET /api/v1/custom-certificates", a.requireAuth(http.HandlerFunc(a.listCustomCertificates)))
 	mux.Handle("POST /api/v1/custom-certificates", a.requireAuth(http.HandlerFunc(a.createCustomCertificate)))
+	mux.Handle("PUT /api/v1/custom-certificates/{id}", a.requireAuth(http.HandlerFunc(a.updateCustomCertificateContent)))
 	mux.Handle("DELETE /api/v1/custom-certificates/{id}", a.requireAuth(http.HandlerFunc(a.deleteCustomCertificate)))
 	mux.Handle("GET /api/v1/logs", a.requireAuth(http.HandlerFunc(a.recentLogs)))
 	mux.Handle("GET /api/v1/logs/program", a.requireAuth(http.HandlerFunc(a.recentProgramLogs)))

@@ -46,6 +46,7 @@ const toLines = (text: string) =>
     .filter(Boolean);
 
 const headersText = ref(serialize(props.modelValue.custom_headers));
+const responseHeadersText = ref(serialize(props.modelValue.response_headers || {}));
 const allowText = ref((props.modelValue.ip_allowlist || []).join("\n"));
 const denyText = ref((props.modelValue.ip_denylist || []).join("\n"));
 
@@ -53,7 +54,11 @@ function patch(partial: Partial<SitePolicy>) {
   emit("update:modelValue", { ...props.modelValue, ...partial });
 }
 function emitLists() {
-  if (props.variant === "upstream") patch({custom_headers: parseHeaders(headersText.value)});
+  if (props.variant === "upstream")
+    patch({
+      custom_headers: parseHeaders(headersText.value),
+      response_headers: parseHeaders(responseHeadersText.value),
+    });
   else patch({ip_allowlist: toLines(allowText.value), ip_denylist: toLines(denyText.value)});
 }
 function toggleMethod(method: string, checked: boolean) {
@@ -211,7 +216,15 @@ function toggleMethod(method: string, checked: boolean) {
         placeholder="X-Environment: production"
         @input="emitLists"
       /><small>{{ t("每行一条，格式为“名称: 值”。") }}</small></label
-    >  </div>
+    ><label
+      >{{ t("响应头")
+      }}<textarea
+        v-model="responseHeadersText"
+        rows="3"
+        placeholder="Cache-Control: public, max-age=2592000, immutable"
+        @input="emitLists"
+      /><small>{{ t("附加到上游响应的头，每行一条“名称: 值”。") }}</small></label
+    ></div>
   <div v-if="variant === 'defaults' || variant === 'site'" class="policy-group">
     <strong class="policy-group-title">{{ t("访问限制") }}</strong>
     <label      >{{ t("IP 白名单（每行一个 IP 或 CIDR）")

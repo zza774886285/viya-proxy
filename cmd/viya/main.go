@@ -54,6 +54,7 @@ type Host struct {
 	DNSProviderID       *int64             `json:"dns_provider_id,omitempty"`
 	CustomCertificateID *int64             `json:"custom_certificate_id,omitempty"`
 	CustomHeaders       map[string]string  `json:"custom_headers"`
+	ResponseHeaders     map[string]string  `json:"response_headers,omitempty"`
 	BasicAuthEnabled    bool               `json:"basic_auth_enabled"`
 	BasicAuthUser       string             `json:"basic_auth_user,omitempty"`
 	BasicAuthPassword   string             `json:"basic_auth_password,omitempty"`

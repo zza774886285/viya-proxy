@@ -17,6 +17,7 @@ export type SitePolicy = SecurityHeaders & {
   basic_auth_user: string;
   basic_auth_enabled: boolean;
   custom_headers: Record<string, string>;
+  response_headers: Record<string, string>;
   ip_allowlist: string[];
   ip_denylist: string[];
   rate_limit_requests: number;
@@ -46,6 +47,7 @@ export function emptySitePolicy(): SitePolicy {
     basic_auth_user: "",
     basic_auth_enabled: false,
     custom_headers: {},
+    response_headers: {},
     ip_allowlist: [],
     ip_denylist: [],
     rate_limit_requests: 0,

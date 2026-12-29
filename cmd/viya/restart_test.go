@@ -7,12 +7,12 @@ import (
 
 func TestDetectRestartSupervisor(t *testing.T) {
 	cases := []struct {
-		name             string
-		goos             string
-		cgroup           string
-		pid1Comm         string
-		dockerized       bool
-		want             bool
+		name       string
+		goos       string
+		cgroup     string
+		pid1Comm   string
+		dockerized bool
+		want       bool
 	}{
 		{"systemd unit (cgroup v2)", "linux", "0::/system.slice/viya.service", "systemd", false, true},
 		{"systemd unit (cgroup v1)", "linux", "12:pids:/system.slice/viya.service\n11:memory:/system.slice/viya.service", "systemd", false, true},

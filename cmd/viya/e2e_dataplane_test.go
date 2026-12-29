@@ -250,18 +250,18 @@ func TestE2ERealCaddyDataPlane(t *testing.T) {
 	// 1. Reverse proxy: Host forwarding, strip_prefix, custom_headers, security headers, max_body_bytes, SSE.
 	t.Run("reverse_proxy_features", func(t *testing.T) {
 		rec := apiCall(http.MethodPost, "/api/v1/proxy-hosts", map[string]any{
-			"name":            "ProxyE2E",
-			"domain":          "proxy.local",
-			"listener_id":     "http-main",
-			"type":            "proxy",
-			"upstream":        upstreamAddr,
-			"enabled":         true,
-			"tls_mode":        "none",
-			"path":            "/api",
-			"strip_prefix":    true,
-			"streaming":       true,
-			"max_body_bytes":  64,
-			"custom_headers":  map[string]string{"X-Viya-Custom": "yes"},
+			"name":             "ProxyE2E",
+			"domain":           "proxy.local",
+			"listener_id":      "http-main",
+			"type":             "proxy",
+			"upstream":         upstreamAddr,
+			"enabled":          true,
+			"tls_mode":         "none",
+			"path":             "/api",
+			"strip_prefix":     true,
+			"streaming":        true,
+			"max_body_bytes":   64,
+			"custom_headers":   map[string]string{"X-Viya-Custom": "yes"},
 			"security_headers": map[string]any{"enabled": true, "nosniff": true, "frame_options": "DENY"},
 		})
 		if rec.Code != http.StatusCreated && rec.Code != http.StatusOK {

@@ -226,6 +226,7 @@ func readRecentLogFileWhere(path string, limit int, keep func(map[string]any) bo
 	}
 	return out, nil
 }
+
 // logLine is one complete line plus the absolute file offset where it ends.
 // The SSE stream resumes from that offset, so a client that reconnects in the
 // middle of a batch re-reads only what it never received.

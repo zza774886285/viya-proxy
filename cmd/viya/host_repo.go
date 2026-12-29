@@ -11,13 +11,13 @@ import (
 // exactly. Both are derived from these two declarations instead of being
 // hand-written at every call site: a new column added to one copy used to mean
 // three other copies silently dropped it.
-const hostReadColumns = `id,name,domain,listener_id,upstream,enabled,version,tls_mode,path,path_regexp,icon_color,dns_provider_id,custom_certificate_id,custom_headers,basic_auth_user,basic_auth_hash,ip_allowlist,ip_denylist,rate_limit_requests,rate_limit_window,type,root_path,redirect_target,redirect_status,redirect_keep_path,security_headers,max_body_bytes,allowed_methods,hide_server,strip_prefix,rewrite_to,streaming,upstream_host,upstream_tls_server_name,upstream_skip_tls_verify,dial_timeout,response_header_timeout,maintenance,maintenance_message,spa_fallback,browse`
+const hostReadColumns = `id,name,domain,listener_id,upstream,enabled,version,tls_mode,path,path_regexp,icon_color,dns_provider_id,custom_certificate_id,custom_headers,response_headers,basic_auth_user,basic_auth_hash,ip_allowlist,ip_denylist,rate_limit_requests,rate_limit_window,type,root_path,redirect_target,redirect_status,redirect_keep_path,security_headers,max_body_bytes,allowed_methods,hide_server,strip_prefix,rewrite_to,streaming,upstream_host,upstream_tls_server_name,upstream_skip_tls_verify,dial_timeout,response_header_timeout,maintenance,maintenance_message,spa_fallback,browse`
 
 // hostWriteColumns is the writable subset, in INSERT order. UPDATE reuses the
 // same order so hostWriteValues can be passed to both statements.
 var hostWriteColumns = []string{
 	"name", "domain", "listener_id", "upstream", "enabled", "tls_mode", "path",
-	"path_regexp", "icon_color", "dns_provider_id", "custom_certificate_id", "custom_headers",
+	"path_regexp", "icon_color", "dns_provider_id", "custom_certificate_id", "custom_headers", "response_headers",
 	"basic_auth_user", "basic_auth_hash", "ip_allowlist", "ip_denylist",
 	"rate_limit_requests", "rate_limit_window", "type", "root_path",
 	"redirect_target", "redirect_status", "redirect_keep_path",
@@ -35,10 +35,10 @@ func scanHost(row rowScanner) (*Host, error) {
 	var h Host
 	var enabled, redirectKeepPath int
 	var providerID, certID sql.NullInt64
-	var headerJSON, allowJSON, denyJSON, securityJSON, methodsJSON string
+	var headerJSON, responseHeaderJSON, allowJSON, denyJSON, securityJSON, methodsJSON string
 	var maxBody int64
 	var hideServer, stripPrefix, streaming, upstreamSkipTLSVerify, maintenance, spaFallback, browse int
-	if err := row.Scan(&h.ID, &h.Name, &h.Domain, &h.ListenerID, &h.Upstream, &enabled, &h.Version, &h.TLSMode, &h.Path, &h.PathRegexp, &h.IconColor, &providerID, &certID, &headerJSON, &h.BasicAuthUser, &h.PasswordHash, &allowJSON, &denyJSON, &h.RateLimitRequests, &h.RateLimitWindow, &h.Type, &h.RootPath, &h.RedirectTarget, &h.RedirectStatus, &redirectKeepPath, &securityJSON, &maxBody, &methodsJSON, &hideServer, &stripPrefix, &h.RewriteTo, &streaming, &h.UpstreamHost, &h.UpstreamTLSServerName, &upstreamSkipTLSVerify, &h.DialTimeout, &h.ResponseHeaderTimeout, &maintenance, &h.MaintenanceMessage, &spaFallback, &browse); err != nil {
+	if err := row.Scan(&h.ID, &h.Name, &h.Domain, &h.ListenerID, &h.Upstream, &enabled, &h.Version, &h.TLSMode, &h.Path, &h.PathRegexp, &h.IconColor, &providerID, &certID, &headerJSON, &responseHeaderJSON, &h.BasicAuthUser, &h.PasswordHash, &allowJSON, &denyJSON, &h.RateLimitRequests, &h.RateLimitWindow, &h.Type, &h.RootPath, &h.RedirectTarget, &h.RedirectStatus, &redirectKeepPath, &securityJSON, &maxBody, &methodsJSON, &hideServer, &stripPrefix, &h.RewriteTo, &streaming, &h.UpstreamHost, &h.UpstreamTLSServerName, &upstreamSkipTLSVerify, &h.DialTimeout, &h.ResponseHeaderTimeout, &maintenance, &h.MaintenanceMessage, &spaFallback, &browse); err != nil {
 		return nil, err
 	}
 	h.Enabled = enabled == 1
@@ -59,6 +59,9 @@ func scanHost(row rowScanner) (*Host, error) {
 	}
 	if err := json.Unmarshal([]byte(headerJSON), &h.CustomHeaders); err != nil {
 		return nil, errors.New("已保存的自定义请求头无效")
+	}
+	if err := json.Unmarshal([]byte(responseHeaderJSON), &h.ResponseHeaders); err != nil {
+		return nil, errors.New("已保存的自定义响应头无效")
 	}
 	if err := json.Unmarshal([]byte(securityJSON), &h.SecurityHeaders); err != nil {
 		return nil, errors.New("已保存的安全响应头无效")
@@ -82,13 +85,14 @@ func scanHost(row rowScanner) (*Host, error) {
 // ignoring them keeps the behaviour identical to the old inline calls.
 func hostWriteValues(h Host) []any {
 	headerJSON, _ := json.Marshal(h.CustomHeaders)
+	responseHeaderJSON, _ := json.Marshal(h.ResponseHeaders)
 	allowJSON, _ := json.Marshal(h.IPAllowlist)
 	denyJSON, _ := json.Marshal(h.IPDenylist)
 	securityJSON, _ := json.Marshal(h.SecurityHeaders)
 	methodsJSON, _ := json.Marshal(h.AllowedMethods)
 	return []any{
 		h.Name, h.Domain, h.ListenerID, h.Upstream, boolInt(h.Enabled), h.TLSMode, h.Path,
-		h.PathRegexp, h.IconColor, h.DNSProviderID, h.CustomCertificateID, string(headerJSON),
+		h.PathRegexp, h.IconColor, h.DNSProviderID, h.CustomCertificateID, string(headerJSON), string(responseHeaderJSON),
 		h.BasicAuthUser, h.PasswordHash, string(allowJSON), string(denyJSON),
 		h.RateLimitRequests, h.RateLimitWindow, h.Type, h.RootPath,
 		h.RedirectTarget, h.RedirectStatus, boolInt(h.RedirectKeepPath),

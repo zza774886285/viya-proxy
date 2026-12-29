@@ -1854,5 +1854,17 @@
   "已保存的错误页设置无效": "The saved error page settings are invalid",
   "错误页设置无效": "Invalid error page settings",
   "错误页设置恢复失败，请查看程序日志": "Failed to restore the error page settings; check the program log",
-  "错误页设置未能应用，已恢复原设置": "The error page settings could not be applied; the previous settings were restored"
+  "错误页设置未能应用，已恢复原设置": "The error page settings could not be applied; the previous settings were restored",
+  "响应头": "Response headers",
+  "附加到上游响应的头，每行一条“名称: 值”。": "Headers added to the upstream response, one “Name: value” per line.",
+  "读取错误页设置失败": "Failed to read the error page settings",
+  "错误页设置已保存": "Error page settings saved",
+  "自定义错误页": "Custom error page",
+  "错误页目录": "Error page directory",
+  "留空关闭自定义错误页，使用内置 404。": "Leave empty to disable the custom error page and use the built-in 404.",
+  "错误页文件": "Error page file",
+  "默认 /404.html，位于上面的目录内。": "Defaults to /404.html inside the directory above.",
+  "证书文件路径不存在，请重新上传": "The certificate file path is missing; please upload the certificate again",
+  "证书已更新，但未能应用到 Caddy，请稍后重试": "The certificate was updated but could not be applied to Caddy; try again later",
+  "已保存的自定义响应头无效": "The saved custom response headers are invalid"
 }

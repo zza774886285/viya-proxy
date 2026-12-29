@@ -207,6 +207,7 @@ export const form = ref({
   dns_provider_id: "",
   custom_certificate_id: "",
   custom_headers: {} as Record<string, string>,
+  response_headers: {} as Record<string, string>,
   basic_auth_enabled: false,
   basic_auth_user: "",
   basic_auth_password: "",
@@ -284,6 +285,7 @@ export const siteFormPolicy = computed<SitePolicy>({
     basic_auth_user: form.value.basic_auth_user,
     basic_auth_enabled: form.value.basic_auth_enabled,
     custom_headers: form.value.custom_headers,
+    response_headers: form.value.response_headers,
     ip_allowlist: form.value.ip_allowlist,
     ip_denylist: form.value.ip_denylist,
     rate_limit_requests: form.value.rate_limit_requests,
@@ -307,6 +309,7 @@ export const siteFormPolicy = computed<SitePolicy>({
     form.value.basic_auth_user = value.basic_auth_user;
     form.value.basic_auth_enabled = value.basic_auth_enabled;
     form.value.custom_headers = value.custom_headers;
+    form.value.response_headers = value.response_headers;
     form.value.ip_allowlist = value.ip_allowlist;
     form.value.ip_denylist = value.ip_denylist;
     form.value.rate_limit_requests = value.rate_limit_requests;
@@ -456,6 +459,7 @@ export function openCreate(parentDomain?: string, type: Host["type"] = "proxy") 
     dns_provider_id: "",
     custom_certificate_id: "",
     custom_headers: {},
+    response_headers: {},
     basic_auth_enabled: false,
     basic_auth_user: "",
     basic_auth_password: "",
@@ -519,6 +523,7 @@ export function openEdit(host: Host) {
       ? String(host.custom_certificate_id)
       : "",
     custom_headers: host.custom_headers || {},
+    response_headers: host.response_headers || {},
     basic_auth_enabled: host.basic_auth_enabled,
     basic_auth_user: host.basic_auth_user || "",
     basic_auth_password: "",
@@ -594,6 +599,7 @@ export function cloneHost(host: Host) {
       ? String(host.custom_certificate_id)
       : "",
     custom_headers: host.custom_headers || {},
+    response_headers: host.response_headers || {},
     basic_auth_enabled: host.basic_auth_enabled,
     basic_auth_user: host.basic_auth_user || "",
     basic_auth_password: "",

@@ -160,6 +160,12 @@ func validateHost(h *Host) error {
 	if h.CustomHeaders == nil {
 		h.CustomHeaders = map[string]string{}
 	}
+	if h.ResponseHeaders == nil {
+		h.ResponseHeaders = map[string]string{}
+	}
+	if err := validateHeaders(h.ResponseHeaders); err != nil {
+		return err
+	}
 	return nil
 }
 
